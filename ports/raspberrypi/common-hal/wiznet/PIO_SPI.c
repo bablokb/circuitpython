@@ -32,6 +32,33 @@
 wiznet_pio_spi_config_t wiznet_pio_spi_config;
 wiznet_pio_spi_handle_t wiznet_pio_spi_handle = NULL;
 
+#if CIRCUITPY_WIZNET_W6300
+void common_hal_wiznet_pio_qspi_construct(wiznet_pio_spi_obj_t *self,
+    const mcu_pin_obj_t *clock, const mcu_pin_obj_t *quad_io0,
+    const mcu_pin_obj_t *quad_io1, const mcu_pin_obj_t *quad_io2,
+    const mcu_pin_obj_t *quad_io3, bool half_duplex) {
+
+    if (half_duplex) {
+        mp_raise_NotImplementedError_varg(MP_ERROR_TEXT("%q"), MP_QSTR_half_duplex);
+    }
+
+    wiznet_pio_spi_config.data_io0_pin = quad_io0->number;
+    wiznet_pio_spi_config.data_io1_pin = quad_io1->number;
+    wiznet_pio_spi_config.data_io2_pin = quad_io2->number;
+    wiznet_pio_spi_config.data_io3_pin = quad_io3->number;
+
+    wiznet_pio_spi_config.clock_pin = clock->number;
+
+    if (wiznet_pio_spi_handle != NULL) {
+        wiznet_pio_spi_close(wiznet_pio_spi_handle);
+    }
+
+    wiznet_pio_spi_handle = wiznet_pio_spi_open(&wiznet_pio_spi_config);
+    (*wiznet_pio_spi_handle)->set_active(wiznet_pio_spi_handle);
+
+}
+
+#else // W55RP20
 void common_hal_wiznet_pio_spi_construct(wiznet_pio_spi_obj_t *self,
     const mcu_pin_obj_t *clock, const mcu_pin_obj_t *mosi,
     const mcu_pin_obj_t *miso, bool half_duplex) {
@@ -52,6 +79,7 @@ void common_hal_wiznet_pio_spi_construct(wiznet_pio_spi_obj_t *self,
     (*wiznet_pio_spi_handle)->set_active(wiznet_pio_spi_handle);
 
 }
+#endif
 
 bool common_hal_wiznet_pio_spi_deinited(wiznet_pio_spi_obj_t *self) {
     return wiznet_pio_spi_config.clock_pin == 0;
@@ -66,6 +94,20 @@ void common_hal_wiznet_pio_spi_deinit(wiznet_pio_spi_obj_t *self) {
     common_hal_reset_pin(self->MOSI);
     common_hal_reset_pin(self->MISO);
 
+    #if CIRCUITPY_WIZNET_W6300
+
+    common_hal_reset_pin(self->clock);
+    common_hal_reset_pin(self->quad_io0);
+    common_hal_reset_pin(self->quad_io1);
+    common_hal_reset_pin(self->quad_io2);
+    common_hal_reset_pin(self->quad_io3);
+    #else // W55RP20
+
+    common_hal_reset_pin(self->clock);
+    common_hal_reset_pin(self->MOSI);
+    common_hal_reset_pin(self->MISO);
+    #endif
+
     wiznet_pio_spi_config.clock_pin = 0;
 }
 
@@ -73,15 +115,17 @@ bool common_hal_wiznet_pio_spi_configure(wiznet_pio_spi_obj_t *self,
     uint32_t baudrate, uint8_t polarity, uint8_t phase, uint8_t bits) {
 
     uint32_t clock = clock_get_hz(clk_sys);
-    uint32_t clock_div = clock / baudrate;
+    double div = (double)clock / ((double)baudrate * (double)2.0);
+    uint32_t clock_div_major = (uint32_t)div;
+    uint32_t clock_div_minor = (uint32_t)((div - clock_div_major) * 256);
 
-    if (clock_div > clock / 4) {
-        clock_div = clock / 4;
+    if (clock_div_major > clock / 4) {
+        clock_div_major = clock / 4;
+        clock_div_minor = 0;
     }
 
-    wiznet_pio_spi_config.clock_div_major = clock_div;
-    wiznet_pio_spi_config.clock_div_minor = 0;
-
+    wiznet_pio_spi_config.clock_div_major = clock_div_major;
+    wiznet_pio_spi_config.clock_div_minor = clock_div_minor;
     return true;
 }
 
