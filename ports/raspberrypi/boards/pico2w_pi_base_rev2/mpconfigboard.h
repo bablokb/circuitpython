@@ -15,3 +15,5 @@
 
 #define CIRCUITPY_BOARD_UART        (1)
 #define CIRCUITPY_BOARD_UART_PIN    {{.tx = &pin_GPIO4, .rx = &pin_GPIO5}}
+
+#define CIRCUITPY_SAVES_PARTITION_SIZE (1 * 1024 * 1024)
