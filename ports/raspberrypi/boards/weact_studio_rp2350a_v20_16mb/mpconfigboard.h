@@ -4,7 +4,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-#define MICROPY_HW_BOARD_NAME "WeAct Studio Pico2 16MB"
+#define MICROPY_HW_BOARD_NAME "WeAct Studio RP2350A V20 16MB"
 #define MICROPY_HW_MCU_NAME "rp2350a"
 
 #define MICROPY_HW_LED_STATUS (&pin_GPIO25)
