@@ -75,8 +75,6 @@ static mp_obj_t wiznet_pio_spi_make_new(const mp_obj_type_t *type, size_t n_args
     #endif // CIRCUITPY_WIZNET
 }
 
-#if CIRCUITPY_WIZNET
-
 // TODO: def deinit
 
 static mp_obj_t wiznet_pio_spi_obj_deinit(mp_obj_t self_in) {
